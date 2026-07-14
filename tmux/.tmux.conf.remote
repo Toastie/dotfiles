@@ -37,3 +37,6 @@ setw -g window-status-format ' #I #W #F '
 
 # Disable automatic window renaming
 #set-option -g automatic-rename off
+
+# Popup Terminal
+bind t display-popup -w 80% -h 80% -E -d "#{pane_current_path}" -T "Shell" /bin/bash
