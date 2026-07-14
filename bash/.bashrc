@@ -80,7 +80,7 @@ fi
 export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
 
 # some more ls aliases
-alias ll='ls -alF'
+alias ll='ls -AlFh'
 alias la='ls -A'
 alias l='ls -CF'
 
@@ -104,11 +104,22 @@ if ! shopt -oq posix; then
   fi
 fi
 
-# Custom Alias
+# Custom aliases that should be avaliable on all machines
 alias cat='batcat'
+# Otherwise sudo will not work with an alias
+alias sudo='sudo '
+# p CMD shall open that CMD in a tmux popup window
+alias p='tmux display-popup -w 80% -h 80% -E -d $PWD'
 
 # Automatically start tmux, but not if we are already within tmux, screen or vsc
 if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] && [[ ! "$TERM" =~ tmux ]] && [[ ! "$TERM_PROGRAM" =~ vscode ]]  && [[ -z "$TMUX" ]]; then
   # No exec, session lingers anyway, and this way we can detach
   tmux
 fi
+
+# Local adjustments for this machine go here
+if [ -f ~/.bashrc.local ]; then
+    . ~/.bashrc.local
+fi
+
+
