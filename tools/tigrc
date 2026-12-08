@@ -1,0 +1,1 @@
+bind main <Ctrl-r> !git rebase -i %(commit)^
