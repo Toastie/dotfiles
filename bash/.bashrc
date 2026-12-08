@@ -105,7 +105,7 @@ if ! shopt -oq posix; then
 fi
 
 # Custom aliases that should be avaliable on all machines
-alias cat='batcat'
+alias cat='bat'
 # Otherwise sudo will not work with an alias
 alias sudo='sudo '
 # p CMD shall open that CMD in a tmux popup window
@@ -121,5 +121,4 @@ fi
 if [ -f ~/.bashrc.local ]; then
     . ~/.bashrc.local
 fi
-
 
