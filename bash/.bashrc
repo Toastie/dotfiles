@@ -81,17 +81,15 @@ export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quo
 
 # some more ls aliases
 alias ll='ls -AlFh'
-alias la='ls -A'
+alias la='ls -Ah'
 alias l='ls -CF'
 
-# Alias definitions.
-# You may want to put all your additions into a separate file like
-# ~/.bash_aliases, instead of adding them here directly.
-# See /usr/share/doc/bash-doc/examples in the bash-doc package.
-
-if [ -f ~/.bash_aliases ]; then
-    . ~/.bash_aliases
-fi
+# Custom aliases that should be avaliable on all machines
+alias cat='bat'
+# Otherwise sudo will not work with an alias
+alias sudo='sudo '
+# p CMD shall open that CMD in a tmux popup window
+alias p='tmux display-popup -w 80% -h 80% -E -d $PWD'
 
 # enable programmable completion features (you don't need to enable
 # this, if it's already enabled in /etc/bash.bashrc and /etc/profile
@@ -104,21 +102,23 @@ if ! shopt -oq posix; then
   fi
 fi
 
-# Custom aliases that should be avaliable on all machines
-alias cat='bat'
-# Otherwise sudo will not work with an alias
-alias sudo='sudo '
-# p CMD shall open that CMD in a tmux popup window
-alias p='tmux display-popup -w 80% -h 80% -E -d $PWD'
+# Alias definitions.
+# You may want to put all your additions into a separate file like
+# ~/.bash_aliases, instead of adding them here directly.
+# See /usr/share/doc/bash-doc/examples in the bash-doc package.
 
-# Automatically start tmux, but not if we are already within tmux, screen or vsc
-if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] && [[ ! "$TERM" =~ tmux ]] && [[ ! "$TERM_PROGRAM" =~ vscode ]]  && [[ -z "$TMUX" ]]; then
-  # No exec, session lingers anyway, and this way we can detach
-  tmux
+if [ -f ~/.bash_aliases ]; then
+    . ~/.bash_aliases
 fi
+
 
 # Local adjustments for this machine go here
 if [ -f ~/.bashrc.local ]; then
     . ~/.bashrc.local
 fi
 
+# Automatically start tmux, but not if we are already within tmux, screen or vsc
+if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] && [[ ! "$TERM" =~ tmux ]] && [[ ! "$TERM_PROGRAM" =~ vscode ]]  && [[ -z "$TMUX" ]]; then
+  # No exec, session lingers anyway, and this way we can detach
+  tmux
+fi
