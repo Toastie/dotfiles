@@ -1,0 +1,5 @@
+# Lets kitty draw tmux's inactive panes translucent, see templates/kitty-panes.conf
+[theme.templates.user.kitty_panes]
+input_path = "$XDG_CONFIG_HOME/noctalia/templates/kitty-panes.conf"
+output_path = "$XDG_CONFIG_HOME/kitty/themes/noctalia-panes.conf"
+post_hook = "pkill -USR1 -x kitty"
