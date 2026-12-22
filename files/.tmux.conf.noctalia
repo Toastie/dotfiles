@@ -55,8 +55,11 @@ setw -g window-status-format ' #I #W #F '
 # Inactive panes shall be a bit grey
 set-window-option -g window-style 'bg=black'
 set-window-option -g window-active-style 'bg=terminal'
-setw -g pane-border-style 'fg=brightblack'
-setw -g pane-active-border-style "fg=$ACCENT"
+# Borders are grey too, else there is a gap between the line and inactive panes.
+# The line is in the middle of a character, so a bit of grey reaches into the
+# active pane. That can't be avoided, a character only has one background color
+setw -g pane-border-style 'fg=brightblack,bg=black'
+setw -g pane-active-border-style "fg=$ACCENT,bg=black"
 
 # Messages, copy mode, menus and popups. "theme terminal" makes everything not
 # listed here (choose-tree, clock, ...) use the terminal's colors as well
