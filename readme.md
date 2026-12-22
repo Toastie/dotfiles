@@ -5,6 +5,7 @@ All my dotfiles in one repository.
     ./install.sh
 
 Needs `fzf`. Asks which files you want and shows a summary before changing anything.
+Use `./install.sh --dry-run` to only see that summary.
 Files are symlinked into `~`; whatever they replace goes to `~/.dotfiles-backup/<date>/`.
 
 `~/.bashrc` is not a symlink but a small local file that sources the shared one, so

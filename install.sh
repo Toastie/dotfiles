@@ -12,9 +12,16 @@ die()   { printf '%s✗ %s%s\n' "$red" "$*" "$reset" >&2; exit 1; }
 abort() { printf '%sAborted, nothing was changed.%s\n' "$yellow" "$reset"; exit 130; }
 ok()    { printf '  %s✓%s %s\n' "$green" "$reset" "$*"; }
 
+dry_run=
 case "${1:-}" in
     "") ;;
-    -h|--help) echo "Usage: ./install.sh   (interactive, asks before changing anything)"; exit 0 ;;
+    -n|--dry-run) dry_run=1 ;;
+    -h|--help)
+        echo "Usage: ./install.sh [--dry-run]"
+        echo
+        echo "Interactive, asks before changing anything."
+        echo "  -n, --dry-run   go through the menus and show the summary, but change nothing"
+        exit 0 ;;
     *) die "Unknown argument: $1" ;;
 esac
 
@@ -281,6 +288,11 @@ echo
 
 if (( ${#todo[@]} == 0 )); then
     printf '%sNothing to do.%s\n' "$green" "$reset"
+    exit 0
+fi
+
+if [[ -n $dry_run ]]; then
+    printf '%sDry run, nothing was changed.%s\n' "$yellow" "$reset"
     exit 0
 fi
 
