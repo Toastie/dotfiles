@@ -7,8 +7,13 @@ All my dotfiles in one repository, with an interactive installer.
 
     ./install.sh             # pick files, check the summary, confirm
     ./install.sh --dry-run   # same menus and summary, but changes nothing
+    ./install.sh --no-backup # do not save files that get overwritten
 
 Needs `fzf` and bash. Uses `bat` for the preview if available.
+
+`--no-backup` is meant for quickly testing changes without filling up
+`~/.dotfiles-backup/`. Existing files that get replaced are lost, the summary marks them in
+red. Both flags can be combined.
 
 The installer can be rerun at any time, e.g. to add more files or to switch variants.
 It does not uninstall: leaving a file unselected keeps its existing link. To remove one,
@@ -24,7 +29,8 @@ There is no list of files to maintain. On every run the installer:
 3. Groups variants: `X.something` is a variant of `X` if `X` exists in the same folder.
 4. Asks which files, and which variant of each, to install.
 5. Links the chosen files into `~`. Anything that would be overwritten is first saved to
-   `~/.dotfiles-backup/<date>/`. Links that already point into this repo are just replaced.
+   `~/.dotfiles-backup/<date>/`, unless `--no-backup` is given. Links that already
+   point into this repo are just replaced.
 
 Only files are linked, never whole folders, so programs can keep other files next to them.
 Since they are links, edits in `~` change the repo directly, and `git pull` updates
@@ -38,7 +44,7 @@ chosen shared version. Machine-specific settings go below that line and stay out
 - Switching variants only changes the line with the path, local settings are kept.
 - If there already is a different `~/.bashrc`, the installer asks whether to keep its
   contents below the shared config or to start fresh. An untouched system default is
-  replaced without asking. All cases are backed up.
+  replaced without asking. All cases are backed up, unless `--no-backup` is given.
 
 ## Adding a file
 

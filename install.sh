@@ -12,18 +12,21 @@ die()   { printf '%s✗ %s%s\n' "$red" "$*" "$reset" >&2; exit 1; }
 abort() { printf '%sAborted, nothing was changed.%s\n' "$yellow" "$reset"; exit 130; }
 ok()    { printf '  %s✓%s %s\n' "$green" "$reset" "$*"; }
 
-dry_run=
-case "${1:-}" in
-    "") ;;
-    -n|--dry-run) dry_run=1 ;;
-    -h|--help)
-        echo "Usage: ./install.sh [--dry-run]"
-        echo
-        echo "Interactive, asks before changing anything."
-        echo "  -n, --dry-run   go through the menus and show the summary, but change nothing"
-        exit 0 ;;
-    *) die "Unknown argument: $1" ;;
-esac
+dry_run= no_backup=
+for arg in "$@"; do
+    case "$arg" in
+        -n|--dry-run) dry_run=1 ;;
+        --no-backup) no_backup=1 ;;
+        -h|--help)
+            echo "Usage: ./install.sh [--dry-run] [--no-backup]"
+            echo
+            echo "Interactive, asks before changing anything."
+            echo "  -n, --dry-run   go through the menus and show the summary, but change nothing"
+            echo "      --no-backup overwrite existing files without saving them first"
+            exit 0 ;;
+        *) die "Unknown argument: $arg" ;;
+    esac
+done
 
 [[ -t 0 && -t 1 ]] || die "This installer is interactive, please run it in a terminal"
 command -v fzf >/dev/null || die "fzf is required (pacman -S fzf / apt install fzf)"
@@ -169,8 +172,10 @@ pick_variant() {
 
 # What to do with an existing ~/.bashrc that is not our shim yet
 pick_bashrc_mode() {
+    local fresh="Start fresh (old file is only kept as backup)"
+    [[ -z $no_backup ]] || fresh="Start fresh (old file is lost, no backup)"
     printf '%s\t%s\t%s\t%s\n' \
-        "Start fresh (old file is only kept as backup)" ~/.bashrc ~/.bashrc fresh \
+        "$fresh" ~/.bashrc ~/.bashrc fresh \
         "Keep its contents below the shared config" ~/.bashrc ~/.bashrc keep |
         menu $'You already have a ~/.bashrc (shown on the right)\nEnter: choose, Esc: quit\n ' \
             --preview='preview {2} {3}' | cut -f4
@@ -179,6 +184,7 @@ pick_bashrc_mode() {
 ## Installing #################################################################
 
 backup() {
+    [[ -z $no_backup ]] || return 0
     local dest="$BACKUP_DIR/$1"
     mkdir -p "$(dirname "$dest")"
     # -P: a symlink is backed up as a symlink
@@ -266,13 +272,15 @@ for target in "${targets[@]}"; do
     ! in_repo "$(dirname "$dest")" || die "$(dirname "$dest") is a link into this repo, please remove it first"
 
     if [[ $target == .bashrc ]] && shim_source >/dev/null; then
-        bashrc_mode=switch note="switch the shared config, keep local lines, back up first"
+        bashrc_mode=switch note="switch the shared config, keep local lines"
+        [[ -n $no_backup ]] || note+=", back up first"
     elif [[ -L $dest ]] && in_repo "$dest"; then
         note="replaces the current link"
     elif [[ -d $dest && ! -L $dest ]]; then
         die "$dest is a folder, but the repo has a file there"
     elif exists "$dest"; then
         note="existing file will be backed up"
+        [[ -z $no_backup ]] || note="${red}existing file will be overwritten, no backup"
         if [[ $target == .bashrc && -s $dest ]] && ! cmp -s "$dest" /etc/skel/.bashrc; then
             bashrc_mode=$(pick_bashrc_mode) || abort
             [[ $bashrc_mode == keep ]] && note+=", contents are kept"
