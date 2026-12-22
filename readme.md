@@ -1,22 +1,67 @@
-All my dotfiles in one repository.
+All my dotfiles in one repository, with an interactive installer.
+
+    install.sh   the installer
+    files/       the dotfiles, laid out exactly like ~
 
 ## Install
 
+    ./install.sh             # pick files, check the summary, confirm
+    ./install.sh --dry-run   # same menus and summary, but changes nothing
+
+Needs `fzf` and bash. Uses `bat` for the preview if available.
+
+The installer can be rerun at any time, e.g. to add more files or to switch variants.
+It does not uninstall: leaving a file unselected keeps its existing link. To remove one,
+delete the link in `~`.
+
+## How it works
+
+There is no list of files to maintain. On every run the installer:
+
+1. Finds all files in `files/`, including untracked ones. Editor leftovers (`*~`, `*.swp`,
+   `*.bak`) are skipped.
+2. Maps each one to the same path in `~`: `files/<path>` → `~/<path>`.
+3. Groups variants: `X.something` is a variant of `X` if `X` exists in the same folder.
+4. Asks which files, and which variant of each, to install.
+5. Links the chosen files into `~`. Anything that would be overwritten is first saved to
+   `~/.dotfiles-backup/<date>/`. Links that already point into this repo are just replaced.
+
+Only files are linked, never whole folders, so programs can keep other files next to them.
+Since they are links, edits in `~` change the repo directly, and `git pull` updates
+installed files without rerunning the installer.
+
+### .bashrc
+
+`~/.bashrc` is the exception: it is not a link, but a small local file that sources the
+chosen shared version. Machine-specific settings go below that line and stay out of git.
+
+- Switching variants only changes the line with the path, local settings are kept.
+- If there already is a different `~/.bashrc`, the installer asks whether to keep its
+  contents below the shared config or to start fresh. An untouched system default is
+  replaced without asking. All cases are backed up.
+
+## Adding a file
+
+Put it in `files/` at the path it has in `~`, then run the installer:
+
+    mkdir -p files/.config/foo
+    mv ~/.config/foo/config files/.config/foo/config
     ./install.sh
 
-Needs `fzf`. Asks which files you want and shows a summary before changing anything.
-Use `./install.sh --dry-run` to only see that summary.
-Files are symlinked into `~`; whatever they replace goes to `~/.dotfiles-backup/<date>/`.
+## Adding a variant
 
-`~/.bashrc` is not a symlink but a small local file that sources the shared one, so
-machine-specific settings can go below that line. Rerunning the installer to switch
-variants keeps them.
+Put it next to the original, with a suffix appended to the full file name:
 
-## Adding files
+    files/.tmux.conf          # the original
+    files/.tmux.conf.remote   # variant for servers accessed with ssh
 
-Everything in `files/` is discovered automatically and mirrors the layout of `~`:
+The installer then asks which one to use. Both install to `~/.tmux.conf`, the suffix can be
+anything. Things to keep in mind:
 
-- `files/.tmux.conf` → `~/.tmux.conf`
-- `files/.config/foo/config` → `~/.config/foo/config`
-- `files/.tmux.conf.remote` is a variant of `.tmux.conf`, because that exists next to it.
-  The installer asks which one to use.
+- The original has to exist. Without `.tmux.conf`, `.tmux.conf.remote` would be a normal
+  file that installs to `~/.tmux.conf.remote`.
+- The suffix goes at the end: `config.laptop.toml` is not a variant of `config.toml`,
+  `config.toml.laptop` is.
+- Two unrelated files named like this, e.g. `foo` and `foo.conf` in the same folder, are
+  also treated as variants, so only one of them can be installed.
+- Variants are complete files, they do not build on the original.
