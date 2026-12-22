@@ -1,0 +1,102 @@
+##                                                                   ##
+##                         NOCTALIA VERSION                          ##
+## Only uses the terminal's own 16 colors, which Noctalia sets. So   ##
+## it follows color scheme changes by itself, in any terminal that   ##
+## Noctalia themes (kitty, Ghostty, ...)                             ##
+##                                                                   ##
+
+# Color of everything active. Yellow is the closest to Noctalia's accent color
+# in its default scheme, change it here if you switch to another scheme
+%hidden ACCENT=yellow
+
+# Enable quick config reload with r
+bind r source-file ~/.tmux.conf
+
+# Enable TRUECOLOR support
+set -ga terminal-overrides ",xterm-256color:Tc"
+
+# Let programs talk to the terminal directly, needed for images
+set -g allow-passthrough on
+
+# Remember CWD on pane split
+bind c new-window -c "#{pane_current_path}"
+bind % split-window -h -c "#{pane_current_path}"
+bind '"' split-window -v -c "#{pane_current_path}"
+
+# Popup terminal
+bind t display-popup -w 80% -h 80% -E -d "#{pane_current_path}" -T "Shell" /bin/bash
+
+
+# Enable mouse click to select pane
+set -g mouse on
+
+# Switch windows with alt + arrow
+bind -r M-Right select-window -n
+bind -r M-Left select-window -p
+
+# Status Page options	
+set -g status-position top
+set -g status-justify left
+set -g status-left ''
+set -g status-style bg=default,fg=default
+set -g status-right '%H:%M %d-%m-%Y '
+
+# Window options
+# "reverse" gives text in the terminal's background color, which is readable on
+# every accent color. White on these pastel colors is not
+setw -g window-status-current-style "fg=$ACCENT,bg=default,reverse,bold"
+setw -g window-status-current-format ' #I #W #F '
+
+setw -g window-status-style default
+setw -g window-status-format ' #I #W #F '
+
+# The active pane keeps the terminal background, so it can be translucent.
+# It has to be "terminal" here, "default" would mean the same as window-style.
+# Inactive panes shall be a bit grey
+set-window-option -g window-style 'bg=black'
+set-window-option -g window-active-style 'bg=terminal'
+setw -g pane-border-style 'fg=brightblack'
+setw -g pane-active-border-style "fg=$ACCENT"
+
+# Messages, copy mode, menus and popups. "theme terminal" makes everything not
+# listed here (choose-tree, clock, ...) use the terminal's colors as well
+set -g theme terminal
+set -g message-style "fg=$ACCENT,bg=default,bold,fill=terminal"
+set -g message-command-style "fg=$ACCENT,bg=default,fill=terminal"
+setw -g mode-style "fg=$ACCENT,bg=default,reverse"
+setw -g copy-mode-match-style 'fg=cyan,bg=default,reverse'
+setw -g copy-mode-current-match-style 'fg=magenta,bg=default,reverse'
+set -g menu-style 'bg=default,fg=default'
+set -g menu-selected-style "fg=$ACCENT,bg=default,reverse"
+set -g menu-border-style 'fg=brightblack,bg=default'
+set -g popup-style 'bg=default,fg=default'
+set -g popup-border-style "fg=$ACCENT,bg=default"
+
+# Disable automatic window renaming
+#set-option -g automatic-rename off
+
+## Some magic to make nested tmux sessions over ssh more usable
+
+# Press F12 to make tmux stop listening
+bind -T root F12  \
+  set prefix None \;\
+  set key-table off \;\
+  set status-style fg=red,bg=default,reverse \;\
+  if -F '#{pane_in_mode}' 'send-keys -X cancel' \;\
+  refresh-client -S \;\
+
+# Get tmux to listen again 
+bind -T off F12 \
+  set -u prefix \;\
+  set -u key-table \;\
+  set -u status-style \;\
+  refresh-client -S
+
+# Increase scrollback history
+set-option -g history-limit 4000
+
+
+# Popup search box
+# This version would be nice, but for some reason FZF_PREVIEW_COLUMNS is undefined if we are in a tmux popup
+#bind C-s display-popup -w 80% -h 80% -E -d "#{pane_current_path}" -T "Search" "rg -n '' | fzf --delimiter=: --preview 'batcat --terminal-width=$FZF_PREVIEW_COLUMNS --highlight-line {2} --color=always {1}'"
+bind C-s display-popup -w 80% -h 80% -E -d "#{pane_current_path}" -T "Search" "rg -n '' | fzf --delimiter=: --preview 'bat --terminal-width=\$FZF_PREVIEW_COLUMNS --highlight-line {2} --color=always {1} --pager=\"less +{2}G\"'"
