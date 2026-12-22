@@ -84,9 +84,13 @@ fi
 if [[ -z "$TMUX" && ! "$TERM" =~ screen|tmux && ! "$TERM_PROGRAM" =~ vscode ]]; then
   __autostart_tmux() {
     __autostart_tmux() { :; }  # only run once
+    command -v tmux &> /dev/null || return
+    # Reuse the most recent session that no terminal is showing, else start a new one
+    local session
+    session=$(tmux ls -f '#{==:#{session_attached},0}' -F '#{session_last_attached} #{session_id}' 2>/dev/null | sort -rn | head -n1 | cut -d' ' -f2)
     # Close the terminal when tmux exits or detaches. Not exec, so that we still
     # get a working shell if tmux fails to start
-    command -v tmux &> /dev/null && tmux && exit
+    tmux ${session:+attach -t "$session"} && exit
   }
   PROMPT_COMMAND+=(__autostart_tmux)
 fi
