@@ -84,8 +84,9 @@ fi
 if [[ -z "$TMUX" && ! "$TERM" =~ screen|tmux && ! "$TERM_PROGRAM" =~ vscode ]]; then
   __autostart_tmux() {
     __autostart_tmux() { :; }  # only run once
-    # No exec, session lingers anyway, and this way we can detach
-    command -v tmux &> /dev/null && tmux
+    # Close the terminal when tmux exits or detaches. Not exec, so that we still
+    # get a working shell if tmux fails to start
+    command -v tmux &> /dev/null && tmux && exit
   }
   PROMPT_COMMAND+=(__autostart_tmux)
 fi
