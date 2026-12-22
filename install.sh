@@ -31,10 +31,9 @@ discover() {
     local -a files
     local -A known=()
     cd "$REPO"
-    local groups=(*/)
-    (( ${#groups[@]} )) || die "No dotfiles found in $REPO"
-    mapfile -t files < <(find "${groups[@]}" -name .git -prune -o -type f \
-        ! -iname 'readme*' ! -name '*~' ! -name '*.swp' ! -name '*.bak' -print | LC_ALL=C sort)
+    [[ -d files ]] || die "No files/ folder found in $REPO"
+    mapfile -t files < <(find files -type f ! -name '*~' ! -name '*.swp' ! -name '*.bak' | LC_ALL=C sort)
+    (( ${#files[@]} )) || die "No dotfiles found in $REPO/files"
     for file in "${files[@]}"; do known[$file]=1; done
 
     for file in "${files[@]}"; do
@@ -44,9 +43,7 @@ discover() {
             base=${base%.*}
             [[ -n ${known[$dir/$base]:-} ]] && root=$dir/$base
         done
-        # Drop the group folder, and add the leading dot if the repo omits it
-        rel=${root#*/}
-        [[ $rel == .* ]] || rel=.$rel
+        rel=${root#files/}
         variants[$rel]+="${variants[$rel]:+$'\n'}$file"
     done
 }
@@ -55,9 +52,9 @@ discover() {
 
 in_repo() { [[ $(readlink -m -- "$1") == "$REPO"/* ]]; }
 
-# Print the file that a line like ". ~/dotfiles/bash/.bashrc" sources, provided
-# it is one of our variants. Matches on the end of the path, so that it still
-# works after the repo has been moved.
+# Print the file that a line like ". ~/dotfiles/files/.bashrc" sources, provided
+# it is one of our variants. The file may be gone from that path: this also
+# recognizes lines from before the repo was moved or its folders reorganized.
 sourced_variant() {
     local re='^[[:space:]]*(\.|source)[[:space:]]+(.*[^[:space:]])[[:space:]]*$' path file
     [[ $1 =~ $re ]] || return 1
@@ -66,7 +63,7 @@ sourced_variant() {
     path=${path/#\$HOME\//$HOME/}
     path=${path/#\$\{HOME\}\//$HOME/}
     while IFS= read -r file; do
-        [[ $path == */"$file" ]] && { printf '%s\n' "$path"; return 0; }
+        [[ $path == */"$file" || $path == "$REPO"/*/"${file##*/}" ]] && { printf '%s\n' "$path"; return 0; }
     done <<< "${variants[.bashrc]}"
     return 1
 }

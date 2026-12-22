@@ -13,12 +13,9 @@ variants keeps them.
 
 ## Adding files
 
-Files are discovered automatically from `<group>/<path relative to ~>`:
+Everything in `files/` is discovered automatically and mirrors the layout of `~`:
 
-- `tmux/.tmux.conf` → `~/.tmux.conf`
-- `tools/tigrc` → `~/.tigrc` (a missing leading dot is added)
-- `foo/.config/foo/config` → `~/.config/foo/config`
-- `tmux/.tmux.conf.remote` is a variant of `.tmux.conf`, because that exists next to it.
+- `files/.tmux.conf` → `~/.tmux.conf`
+- `files/.config/foo/config` → `~/.config/foo/config`
+- `files/.tmux.conf.remote` is a variant of `.tmux.conf`, because that exists next to it.
   The installer asks which one to use.
-
-Files in the top level, hidden folders and readmes are ignored.
