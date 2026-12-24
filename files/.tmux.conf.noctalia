@@ -45,7 +45,16 @@ set -g status-right '%H:%M %d-%m-%Y '
 # "reverse" gives text in the terminal's background color, which is readable on
 # every accent color. White on these pastel colors is not
 setw -g window-status-current-style "fg=$ACCENT,bg=default,reverse,bold"
-setw -g window-status-current-format ' #I #W #F '
+# Half circles (U+E0B6, U+E0B4) instead of the outer spaces round off the corners.
+# Their radius is always half the line height. kitty and Ghostty draw them
+# themselves, other terminals need a Nerd Font.
+# While tmux is not listening (F12, see below) the bar is red and the corners are
+# square: kitty's text_fg_override_threshold recolors yellow half circles on red,
+# because their contrast is too low for text
+%hidden LISTENING="#{!=:#{key-table},off}"
+%hidden LEFT="#{?$LISTENING,#[noreverse]\ue0b6#[default], }"
+%hidden RIGHT="#{?$LISTENING,#[noreverse]\ue0b4#[default], }"
+setw -g window-status-current-format "$LEFT#I #W #F$RIGHT"
 
 setw -g window-status-style default
 setw -g window-status-format ' #I #W #F '
