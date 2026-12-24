@@ -1,0 +1,14 @@
+# After 5 minutes of inactivity: turn the screen off, then lock (no suspend)
+[idle]
+behavior_order = ["screen-off", "lock"]
+
+[idle.behavior.screen-off]
+timeout = 300
+action = "screen_off"
+enabled = true
+
+# 5 s later, so the lock runs once the screen is already off
+[idle.behavior.lock]
+timeout = 305
+action = "lock"
+enabled = true
