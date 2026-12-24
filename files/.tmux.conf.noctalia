@@ -48,13 +48,15 @@ setw -g window-status-current-style "fg=$ACCENT,bg=default,reverse,bold"
 # Half circles (U+E0B6, U+E0B4) instead of the outer spaces round off the corners.
 # Their radius is always half the line height. kitty and Ghostty draw them
 # themselves, other terminals need a Nerd Font.
-# While tmux is not listening (F12, see below) the bar is red and the corners are
-# square: kitty's text_fg_override_threshold recolors yellow half circles on red,
-# because their contrast is too low for text
+# While tmux is not listening (F12, see below) the bar is red and the pill is dark
+# with accent colored text. kitty's text_fg_override_threshold would recolor accent
+# colored half circles on red, their contrast is too low for text. colour233 is a
+# fixed near-black, "black" and "default" are translucent in kitty and would not
+# match the half circles
 %hidden LISTENING="#{!=:#{key-table},off}"
-%hidden LEFT="#{?$LISTENING,#[noreverse]\ue0b6#[default], }"
-%hidden RIGHT="#{?$LISTENING,#[noreverse]\ue0b4#[default], }"
-setw -g window-status-current-format "$LEFT#I #W #F$RIGHT"
+%hidden CORNER="#{?$LISTENING,#[noreverse],#[noreverse fg=colour233 bg=red]}"
+%hidden TAB="#{?$LISTENING,#[default],#[noreverse fg=$ACCENT bg=colour233]}"
+setw -g window-status-current-format "$CORNER\ue0b6$TAB#I #W #F$CORNER\ue0b4"
 
 setw -g window-status-style default
 setw -g window-status-format ' #I #W #F '
