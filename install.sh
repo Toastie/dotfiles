@@ -112,7 +112,13 @@ exists() { [[ -e $1 || -L $1 ]]; }
 
 # Runs inside fzf: preview SOURCE TARGET
 preview() {
-    if [[ $2 != "$HOME/.bashrc" && -f $2 && ! $1 -ef $2 ]]; then
+    if [[ -d $1 ]]; then
+        local target source count state dir=${2#"$HOME"/}
+        printf '\e[1;34mFiles in ~/%s\e[0m\n\n' "$dir"
+        while IFS=$'\t' read -r target source count state; do
+            [[ $target == "$dir"* ]] && printf '%s  %s\n' "${target#"$dir"}" "$(state_label "$state")"
+        done < "$STATE_DIR/targets"
+    elif [[ $2 != "$HOME/.bashrc" && -f $2 && ! $1 -ef $2 ]]; then
         printf '\e[1;33mChanges compared to your current file\e[0m\n\n'
         diff -u --color=always --label current --label new "$2" "$1"
     elif command -v bat >/dev/null; then
@@ -123,7 +129,87 @@ preview() {
         cat "$1"
     fi
 }
-export -f preview
+
+state_label() {
+    case "$1" in
+        installed) printf '\e[32minstalled\e[0m' ;;
+        exists)    printf '\e[33mfile exists\e[0m' ;;
+        *)         printf '\e[2mnot installed\e[0m' ;;
+    esac
+}
+
+# Runs inside fzf: list what is directly in $BROWSE_DIR ('' or 'some/dir/'),
+# folders first. The key of a folder ends with a slash.
+list_rows() {
+    local target source count state name key mark note width=0
+    local -a dirs=() files=()
+    local -A selected=() total=() picked=() installed=() sources=() counts=() states=()
+
+    while IFS= read -r target; do selected[$target]=1; done < "$STATE_DIR/selected"
+    while IFS=$'\t' read -r target source count state; do
+        [[ $target == "$BROWSE_DIR"* ]] || continue
+        name=${target#"$BROWSE_DIR"}
+        if [[ $name == */* ]]; then
+            name=${name%%/*}/
+            [[ -n ${total[$name]:-} ]] || dirs+=("$name")
+        else
+            files+=("$name")
+            sources[$name]=$source counts[$name]=$count states[$name]=$state
+        fi
+        total[$name]=$(( ${total[$name]:-0} + 1 ))
+        picked[$name]=$(( ${picked[$name]:-0} + ${selected[$target]:-0} ))
+        [[ $state != installed ]] || installed[$name]=$(( ${installed[$name]:-0} + 1 ))
+        (( ${#name} <= width )) || width=${#name}
+    done < "$STATE_DIR/targets"
+
+    for name in "${dirs[@]}" "${files[@]}"; do
+        key=$BROWSE_DIR$name note=
+        if (( picked[$name] == 0 )); then mark=$'\e[2m○\e[0m'
+        elif (( picked[$name] == total[$name] )); then mark=$'\e[32m●\e[0m'
+        else mark=$'\e[33m◐\e[0m'
+        fi
+        if [[ $name == */ ]]; then
+            printf '%s \e[1;34m%-*s\e[0m  \e[2m%s of %s installed\e[0m\t%s\t%s\t%s\n' \
+                "$mark" "$width" "$name" "${installed[$name]:-0}" "${total[$name]}" \
+                "$REPO/files/$key" "$HOME/$key" "$key"
+        else
+            (( counts[$name] == 1 )) || note="  "$'\e[2m'"${counts[$name]} variants"$'\e[0m'
+            printf '%s %-*s  %s%s\t%s\t%s\t%s\n' \
+                "$mark" "$width" "$name" "$(state_label "${states[$name]}")" "$note" \
+                "${sources[$name]}" "$HOME/$key" "$key"
+        fi
+    done
+}
+
+# Print all targets covered by the given keys (files, or folders ending with /)
+expand_keys() {
+    local target rest key
+    while IFS=$'\t' read -r target rest; do
+        for key in "$@"; do
+            if [[ $target == "$key" || ( $key == */ && $target == "$key"* ) ]]; then
+                printf '%s\n' "$target"
+                break
+            fi
+        done
+    done < "$STATE_DIR/targets"
+}
+
+# Runs inside fzf: select everything the keys cover, or deselect it if all of
+# it is selected already
+toggle_keys() {
+    local target all=1
+    local -a covered
+    local -A selected=()
+    while IFS= read -r target; do selected[$target]=1; done < "$STATE_DIR/selected"
+    mapfile -t covered < <(expand_keys "$@")
+    (( ${#covered[@]} )) || return 0
+    for target in "${covered[@]}"; do [[ -n ${selected[$target]:-} ]] || all=; done
+    for target in "${covered[@]}"; do
+        if [[ -n $all ]]; then unset "selected[$target]"; else selected[$target]=1; fi
+    done
+    if (( ${#selected[@]} )); then printf '%s\n' "${!selected[@]}"; fi > "$STATE_DIR/selected"
+}
+export -f preview state_label list_rows expand_keys toggle_keys
 
 # Rows on stdin: LABEL <tab> SOURCE <tab> TARGET <tab> KEY
 menu() {
@@ -136,24 +222,70 @@ menu() {
         --preview-window='right:55%:wrap' "$@"
 }
 
-pick_targets() {
-    local target first count note state
+# Write TARGET <tab> SOURCE <tab> VARIANT COUNT <tab> STATE for the functions above
+write_targets() {
+    local target file state
+    local -a files
     while IFS= read -r target; do
         mapfile -t files <<< "${variants[$target]}"
-        first=${files[0]} count=${#files[@]} note=
-        (( count > 1 )) && note="$count variants"
-        if state=$(installed_variant "$target"); then
-            first=$state state="${green}installed${reset}"
-        elif exists "$HOME/$target"; then
-            state="${yellow}file exists${reset}"
+        if file=$(installed_variant "$target"); then
+            state=installed
         else
-            state="${dim}not installed${reset}"
+            file=${files[0]} state=none
+            ! exists "$HOME/$target" || state=exists
         fi
-        printf '%-20s %s%-11s%s %s\t%s\t%s\t%s\n' "~/$target" "$dim" "$note" "$reset" "$state" \
-            "$REPO/$first" "$HOME/$target" "$target"
-    done < <(printf '%s\n' "${!variants[@]}" | LC_ALL=C sort) |
-        menu $'Which dotfiles do you want?\nTab: select, Ctrl-A: all\nEnter: continue, Esc: quit\n ' \
-            --multi --bind=ctrl-a:select-all --preview='preview {2} {3}' | cut -f4
+        printf '%s\t%s\t%s\t%s\n' "$target" "$REPO/$file" "${#files[@]}" "$state"
+    done < <(printf '%s\n' "${!variants[@]}" | LC_ALL=C sort) > "$STATE_DIR/targets"
+    : > "$STATE_DIR/selected"
+}
+
+pick_targets() {
+    local -x BROWSE_DIR=
+    local out rc action key='' row pos can_position=
+    local -a cursor
+    # Restoring the cursor needs fzf 0.36, everything else works without
+    ! fzf --filter=x --bind='start:pos(1)' <<< x &>/dev/null || can_position=1
+
+    while true; do
+        # Put the cursor back on the row (or the folder) we came from
+        cursor=()
+        if [[ -n $can_position && -n $key ]]; then
+            pos=$(list_rows | cut -f4 | grep -nxF -- "$key" | cut -d: -f1) || pos=
+            [[ -z $pos ]] || cursor=(--sync --bind="start:pos($pos)")
+        fi
+
+        rc=0
+        out=$(list_rows | menu "Which dotfiles do you want?  ~/$BROWSE_DIR"\
+$'\nTab: select file or folder, Ctrl-A: all\n→: open folder, ←: go back\nEnter: continue, Esc: quit\n ' \
+            --multi --expect=left,right "${cursor[@]}" \
+            --bind='tab:execute-silent(toggle_keys {4})+reload(list_rows)+down' \
+            --bind='shift-tab:execute-silent(toggle_keys {4})+reload(list_rows)+up' \
+            --bind='ctrl-a:select-all+execute-silent(toggle_keys {+4})+deselect-all+reload(list_rows)' \
+            --preview='preview {2} {3}') || rc=$?
+        # 1 means that the search matched nothing, keep the selection then
+        (( rc <= 1 )) || return 1
+
+        action=${out%%$'\n'*} row=
+        [[ $out != *$'\n'* ]] || row=${out#*$'\n'}
+        key=${row##*$'\t'}
+        case "$action" in
+            right)
+                if [[ $key == */ ]]; then BROWSE_DIR=$key key=; fi ;;
+            left)
+                key=$BROWSE_DIR
+                BROWSE_DIR=${BROWSE_DIR%/}
+                if [[ $BROWSE_DIR == */* ]]; then BROWSE_DIR=${BROWSE_DIR%/*}/; else BROWSE_DIR=; fi ;;
+            *)
+                if [[ -s $STATE_DIR/selected ]]; then
+                    LC_ALL=C sort "$STATE_DIR/selected"
+                    return 0
+                elif [[ -n $key ]]; then
+                    # Nothing selected: take the row under the cursor
+                    expand_keys "$key"
+                    return 0
+                fi ;;
+        esac
+    done
 }
 
 pick_variant() {
@@ -246,7 +378,12 @@ ${old:+$old$'\n'}"
 
 ## Main #######################################################################
 
+STATE_DIR=$(mktemp -d)
+trap 'rm -rf -- "$STATE_DIR"' EXIT
+export REPO STATE_DIR
+
 discover
+write_targets
 
 selection=$(pick_targets) || abort
 [[ -n $selection ]] || abort

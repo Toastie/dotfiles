@@ -9,6 +9,19 @@ All my dotfiles in one repository, with an interactive installer.
     ./install.sh --dry-run   # same menus and summary, but changes nothing
     ./install.sh --no-backup # do not save files that get overwritten
 
+The menu shows one folder at a time, starting with what is directly in `files/`:
+
+| Key      | Action                                                        |
+|----------|---------------------------------------------------------------|
+| `Tab`    | select or deselect a file, or a folder with everything in it  |
+| `Ctrl-A` | select or deselect everything listed                          |
+| `→`, `←` | open the folder, go back                                      |
+| `Enter`  | continue with the selection (or the current row if it is empty) |
+| `Esc`    | quit                                                          |
+
+Selections are kept while moving between folders. `●` is selected, `◐` marks a folder that
+is partly selected. Typing filters the current folder only.
+
 Needs `fzf` and bash. Uses `bat` for the preview if available.
 
 `--no-backup` is meant for quickly testing changes without filling up
@@ -27,12 +40,12 @@ There is no list of files to maintain. On every run the installer:
    `*.bak`) are skipped.
 2. Maps each one to the same path in `~`: `files/<path>` → `~/<path>`.
 3. Groups variants: `X.something` is a variant of `X` if `X` exists in the same folder.
-4. Asks which files, and which variant of each, to install.
+4. Asks which files or folders, and which variant of each file, to install.
 5. Links the chosen files into `~`. Anything that would be overwritten is first saved to
    `~/.dotfiles-backup/<date>/`, unless `--no-backup` is given. Links that already
    point into this repo are just replaced.
 
-Only files are linked, never whole folders, so programs can keep other files next to them.
+Only files are linked, never whole folders (selecting a folder links each file in it), so programs can keep other files next to them.
 Since they are links, edits in `~` change the repo directly, and `git pull` updates
 installed files without rerunning the installer.
 
