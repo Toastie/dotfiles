@@ -110,11 +110,11 @@ window-rule {
     open-floating true
 }
 
-// Open Spotify fullscreen. Its launcher switches to a new workspace first
+// Open Spotify at full width (like Mod+F). Its launcher switches to a new workspace first
 // (~/.local/bin/spotify-new-workspace).
 window-rule {
     match app-id=r#"(?i)^spotify$"#
-    open-fullscreen true
+    open-maximized true
 }
 
 // Block out KeePassXC from screen capture. It stays visible in niri's interactive
