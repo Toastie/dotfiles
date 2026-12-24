@@ -13,6 +13,10 @@ input {
         numlock
     }
 
+    // Leave the power button to logind, which does suspend-then-hibernate
+    // (/etc/systemd/logind.conf.d/20-power-key.conf). Without that file it powers off!
+    disable-power-key-handling
+
     // Omitted libinput settings are disabled or left at their default values.
     touchpad {
         tap
@@ -28,6 +32,9 @@ input {
 
     // Move the mouse pointer into newly focused windows.
     warp-mouse-to-focus
+
+    // Switching to the current workspace by number again goes back to the previous one.
+    workspace-auto-back-and-forth
 }
 
 // Run `niri msg outputs` to list all outputs and their modes.
@@ -88,6 +95,10 @@ hotkey-overlay {
 // Restart the apps after changing this for it to take effect.
 prefer-no-csd
 
+cursor {
+    hide-when-typing
+}
+
 // The path is formatted with strftime(3). Set to null to disable saving to disk.
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
@@ -97,6 +108,13 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 window-rule {
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
     open-floating true
+}
+
+// Open Spotify fullscreen. Its launcher switches to a new workspace first
+// (~/.local/bin/spotify-new-workspace).
+window-rule {
+    match app-id=r#"(?i)^spotify$"#
+    open-fullscreen true
 }
 
 // Block out KeePassXC from screen capture. It stays visible in niri's interactive
@@ -366,6 +384,13 @@ layer-rule {
         blur true
         xray false
     }
+}
+
+// Show Noctalia's blurred wallpaper behind the workspaces in the Overview.
+// Needs the backdrop enabled in Noctalia (~/.config/noctalia/backdrop.toml).
+layer-rule {
+    match namespace="^noctalia-backdrop"
+    place-within-backdrop true
 }
 
 debug {
