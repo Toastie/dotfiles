@@ -37,9 +37,7 @@ bind -r M-Left select-window -p
 # Status Page options	
 set -g status-position top
 set -g status-justify left
-set -g status-left ''
 set -g status-style bg=default,fg=default
-set -g status-right '%H:%M %d-%m-%Y '
 
 # Window options
 # "reverse" gives text in the terminal's background color, which is readable on
@@ -57,6 +55,10 @@ setw -g window-status-current-style "fg=$ACCENT,bg=default,reverse,bold"
 %hidden CORNER="#{?$LISTENING,#[noreverse],#[noreverse fg=colour233 bg=red]}"
 %hidden TAB="#{?$LISTENING,#[default],#[noreverse fg=$ACCENT bg=colour233]}"
 setw -g window-status-current-format "$CORNER\ue0b6$TAB#I #W #F$CORNER\ue0b4"
+
+# The red bar gets round ends as well
+set -g status-left "#{?$LISTENING,,#[noreverse]\ue0b6}"
+set -g status-right "%H:%M %d-%m-%Y#{?$LISTENING, ,#[noreverse]\ue0b4}"
 
 setw -g window-status-style default
 setw -g window-status-format ' #I #W #F '
