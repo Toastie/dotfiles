@@ -344,6 +344,19 @@ binds {
 
     // Open a file explorer
     Mod+E { spawn "luciole"; }
+
+    // App shortcuts: Mod+Alt+<letter>, Firefox directly on Mod+B.
+    // repeat=false avoids opening several windows when the keys are held.
+    Mod+B     repeat=false hotkey-overlay-title="Open Firefox" { spawn "firefox"; }
+    Mod+Alt+A repeat=false hotkey-overlay-title="Open Claude" { spawn "claude-desktop"; }
+    Mod+Alt+C repeat=false hotkey-overlay-title="Open VS Code" { spawn "code"; }
+    Mod+Alt+M repeat=false hotkey-overlay-title="Open Thunderbird" { spawn "thunderbird"; }
+    // The URI focuses a running Obsidian, without it the vault picker opens.
+    Mod+Alt+O repeat=false hotkey-overlay-title="Open Obsidian" { spawn "obsidian" "obsidian://open"; }
+    // These two use their own launchers in ~/.local/share/applications
+    // (KeePassXC: kpsync, Spotify: new workspace and no title bar).
+    Mod+Alt+P repeat=false hotkey-overlay-title="Open KeePassXC" { spawn "gtk-launch" "org.keepassxc.KeePassXC"; }
+    Mod+Alt+S repeat=false hotkey-overlay-title="Open Spotify" { spawn "gtk-launch" "spotify-launcher"; }
 }
 
 window-rule {
