@@ -1,0 +1,11 @@
+#!/bin/sh
+# Switch to the empty workspace at the end, then run the given command.
+# Used in the Exec line of Spotify's launcher, since niri has no window rule for this.
+
+# If Spotify is already running or the last workspace is already active, stay here.
+# (With workspace-auto-back-and-forth, selecting the active one would jump away.)
+if ! pgrep -x spotify >/dev/null && ! niri msg workspaces | tail -n 1 | grep -qF '*'; then
+    niri msg action focus-workspace 255 # too high on purpose, niri picks the last one
+fi
+
+exec "$@"
