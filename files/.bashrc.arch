@@ -63,12 +63,21 @@ alias ll='ls -AlFh'
 alias la='ls -A'
 alias l='ls -lFH'
 
-# Custom aliases that should be avaliable on all machines
+## Custom aliases that should be avaliable on all machines
+
+# Better cat (CAUTION: on some older debian systems the executable is named batcat!)
 alias cat='bat'
+
 # Otherwise sudo will not work with an alias
 alias sudo='sudo '
+
 # p CMD shall open that CMD in a tmux popup window
 alias p='tmux display-popup -w 80% -h 80% -E -d $PWD'
+
+# A few git aliases
+alias gb='git branch'
+alias grbi='git rebase --interactive'
+
 
 # Programmable completion is loaded by /etc/bash.bashrc if the bash-completion
 # package is installed, so there is nothing to do for it here.
